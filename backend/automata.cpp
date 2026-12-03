@@ -164,7 +164,8 @@ StateSet move(const NFA& nfa, const StateSet& states, const Symbol& symbol) {
     return moveUnchecked(nfa, states, symbol);
 }
 
-DFA subsetConstruction(const NFA& nfa) {
+DFA subsetConstruction(const NFA& nfa,
+                       std::vector<ConversionStep>* steps) {
     nfa.validate();
 
     DFA dfa;
@@ -178,6 +179,16 @@ DFA subsetConstruction(const NFA& nfa) {
     stateIds.emplace(initialSubset, "D0");
     pending.push(initialSubset);
     dfa.initialState = "D0";
+    if (steps != nullptr) {
+        steps->clear();
+        ConversionStep initialStep;
+        initialStep.type = "initial-closure";
+        initialStep.currentState = dfa.initialState;
+        initialStep.initialNfaState = nfa.initialState;
+        initialStep.currentSubset = initialSubset;
+        initialStep.epsilonClosure = initialSubset;
+        steps->push_back(std::move(initialStep));
+    }
 
     while (!pending.empty()) {
         const StateSet currentSubset = pending.front();
@@ -189,19 +200,44 @@ DFA subsetConstruction(const NFA& nfa) {
              containsFinalState(currentSubset, nfa.finalStates)});
 
         for (const Symbol& symbol : nfa.alphabet) {
-            const StateSet destinationSubset =
-                epsilonClosureUnchecked(nfa, moveUnchecked(nfa, currentSubset, symbol));
+            const StateSet moved = moveUnchecked(nfa, currentSubset, symbol);
+            const StateSet destinationSubset = epsilonClosureUnchecked(nfa, moved);
 
             auto destination = stateIds.find(destinationSubset);
+            bool newlyGenerated = false;
             if (destination == stateIds.end()) {
                 const std::string newId = "D" + std::to_string(stateIds.size());
                 destination = stateIds.emplace(destinationSubset, newId).first;
                 pending.push(destinationSubset);
+                newlyGenerated = true;
             }
 
             dfa.transitions.push_back(
                 {currentId, symbol, destination->second});
+            if (steps != nullptr) {
+                ConversionStep transitionStep;
+                transitionStep.type = "transition";
+                transitionStep.currentState = currentId;
+                transitionStep.currentSubset = currentSubset;
+                transitionStep.symbol = symbol;
+                transitionStep.moveResult = moved;
+                transitionStep.epsilonClosure = destinationSubset;
+                transitionStep.destinationState = destination->second;
+                transitionStep.newlyGenerated = newlyGenerated;
+                steps->push_back(std::move(transitionStep));
+            }
         }
+    }
+
+    if (steps != nullptr) {
+        ConversionStep finalStep;
+        finalStep.type = "final-states";
+        for (const DFAState& state : dfa.states) {
+            if (state.isFinal) {
+                finalStep.finalStates.push_back(state.id);
+            }
+        }
+        steps->push_back(std::move(finalStep));
     }
 
     return dfa;

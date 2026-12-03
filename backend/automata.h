@@ -48,9 +48,23 @@ struct DFA {
     std::vector<DFATransition> transitions;
 };
 
+struct ConversionStep {
+    std::string type;
+    std::string currentState;
+    State initialNfaState;
+    StateSet currentSubset;
+    Symbol symbol;
+    StateSet moveResult;
+    StateSet epsilonClosure;
+    std::string destinationState;
+    bool newlyGenerated = false;
+    std::vector<std::string> finalStates;
+};
+
 StateSet epsilonClosure(const NFA& nfa, const StateSet& states);
 StateSet move(const NFA& nfa, const StateSet& states, const Symbol& symbol);
-DFA subsetConstruction(const NFA& nfa);
+DFA subsetConstruction(const NFA& nfa,
+                       std::vector<ConversionStep>* steps = nullptr);
 
 }  // namespace automata
 

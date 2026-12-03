@@ -1,5 +1,6 @@
 #include "automata.h"
 
+#include <algorithm>
 #include <functional>
 #include <iostream>
 #include <stdexcept>
@@ -133,8 +134,32 @@ void testOrdinaryNfaWithNondeterminism() {
 
     require(automata::move(nfa, {"q0"}, "a") == StateSet({"q0", "q1"}),
             "Move must collect every destination for a symbol.");
-    const DFA dfa = automata::subsetConstruction(nfa);
+    std::vector<automata::ConversionStep> steps;
+    const DFA dfa = automata::subsetConstruction(nfa, &steps);
     require(dfa.states.size() > 1, "Nondeterministic subsets were not generated.");
+    require(!steps.empty() && steps.front().type == "initial-closure" &&
+                steps.back().type == "final-states",
+            "Conversion trace must include initial closure and final-state steps.");
+    const auto transitionSteps = std::count_if(
+        steps.begin(), steps.end(), [](const automata::ConversionStep& step) {
+            return step.type == "transition";
+        });
+    const auto newlyGeneratedStates = std::count_if(
+        steps.begin(), steps.end(), [](const automata::ConversionStep& step) {
+            return step.type == "transition" && step.newlyGenerated;
+        });
+    require(static_cast<std::size_t>(transitionSteps) == dfa.transitions.size(),
+            "The trace must record every generated DFA transition.");
+    require(static_cast<std::size_t>(newlyGeneratedStates) + 1 == dfa.states.size(),
+            "The trace must identify every DFA state generated from a transition.");
+    for (const auto& step : steps) {
+        if (step.type == "transition") {
+            require(automata::epsilonClosure(
+                        nfa, automata::move(nfa, step.currentSubset, step.symbol)) ==
+                        step.epsilonClosure,
+                    "Conversion trace must record the actual move and closure.");
+        }
+    }
     requireEquivalentForShortWords(nfa, dfa);
 }
 
@@ -204,6 +229,18 @@ void testMissingTransitionWithoutEmptyState() {
     }
 }
 
+void testEmptyAlphabetEpsilonNfa() {
+    NFA nfa{{"start", "accept"}, {}, "start", {"accept"}};
+    nfa.addTransition("start", std::nullopt, "accept");
+
+    const DFA dfa = automata::subsetConstruction(nfa);
+    require(dfa.states.size() == 1 && dfa.states.front().isFinal,
+            "The initial epsilon closure must be accepting for an empty alphabet.");
+    require(dfa.transitions.empty(),
+            "An empty alphabet must not generate DFA transitions.");
+    requireEquivalentForShortWords(nfa, dfa);
+}
+
 void testValidation() {
     NFA nfa{{"q0"}, {"a"}, "q0", {}};
     nfa.addTransition("q0", "b", "q0");
@@ -228,6 +265,7 @@ int main() {
          testMissingTransitionsAndEmptySetState},
         {"missing transition without empty-set state",
          testMissingTransitionWithoutEmptyState},
+        {"epsilon-NFA with empty alphabet", testEmptyAlphabetEpsilonNfa},
         {"input validation", testValidation},
     };
 

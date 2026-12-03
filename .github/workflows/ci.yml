@@ -1,0 +1,75 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure C++17 backend
+        run: cmake -S backend -B backend/build
+      - name: Build backend and API
+        run: cmake --build backend/build --config Release --parallel 2
+      - name: Run conversion tests
+        run: ctest --test-dir backend/build -C Release --output-on-failure
+      - name: Exercise REST API
+        shell: pwsh
+        run: |
+          $api = Start-Process -FilePath "backend/build/Release/automata_api.exe" -PassThru -RedirectStandardOutput api.stdout.log -RedirectStandardError api.stderr.log
+          try {
+            $ready = $false
+            for ($attempt = 0; $attempt -lt 30; $attempt++) {
+              try {
+                $health = Invoke-RestMethod -Uri "http://127.0.0.1:18080/api/health" -TimeoutSec 2
+                if ($health.status -eq "ok") { $ready = $true; break }
+              } catch {
+                Start-Sleep -Seconds 1
+              }
+            }
+            if (-not $ready) { throw "API did not become ready. See api.stderr.log." }
+
+            $input = @{
+              states = @("q0", "q1", "q2")
+              alphabet = @("0", "1")
+              initialState = "q0"
+              finalStates = @("q2")
+              transitions = @(
+                @{ from = "q0"; symbol = $null; to = "q1" },
+                @{ from = "q1"; symbol = "1"; to = "q2" }
+              )
+            } | ConvertTo-Json -Depth 5
+            $result = Invoke-RestMethod -Uri "http://127.0.0.1:18080/api/convert" -Method Post -ContentType "application/json" -Body $input
+            if (-not $result.dfa.initialState -or $result.dfa.states.Count -lt 1) { throw "API returned an incomplete DFA." }
+            if ($result.explanation[0].type -ne "initial-closure") { throw "API omitted the initial closure trace." }
+            if ($result.explanation[-1].type -ne "final-states") { throw "API omitted the final-state trace." }
+
+            try {
+              Invoke-RestMethod -Uri "http://127.0.0.1:18080/api/convert" -Method Post -ContentType "application/json" -Body '{"states":[]}' | Out-Null
+              throw "API accepted invalid input."
+            } catch {
+              if ($_.Exception.Message -eq "API accepted invalid input.") { throw }
+              if (-not $_.Exception.Response -or [int]$_.Exception.Response.StatusCode -ne 400) { throw }
+            }
+          } finally {
+            if (-not $api.HasExited) { Stop-Process -Id $api.Id }
+          }
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
