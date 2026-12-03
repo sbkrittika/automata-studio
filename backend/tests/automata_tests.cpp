@@ -221,6 +221,7 @@ void testMissingTransitionsAndEmptySetState() {
 void testMissingTransitionWithoutEmptyState() {
     NFA nfa{{"start", "accept"}, {"a"}, "start", {"accept"}};
     nfa.addTransition("start", "a", "accept");
+    nfa.addTransition("accept", "a", "accept");
 
     const DFA dfa = automata::subsetConstruction(nfa);
     for (const auto& state : dfa.states) {
