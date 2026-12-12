@@ -1,4 +1,7 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL || '';
+const configuredApiUrl = import.meta.env.VITE_API_URL?.trim() || '';
+const API_BASE_URL = configuredApiUrl
+  ? `${configuredApiUrl.startsWith('http') ? '' : 'https://'}${configuredApiUrl}`.replace(/\/+$/, '')
+  : '';
 
 export async function convertAutomaton(input) {
   const response = await fetch(`${API_BASE_URL}/api/convert`, {

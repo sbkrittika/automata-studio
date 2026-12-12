@@ -64,6 +64,19 @@ $env:VITE_API_URL = "https://your-api.example"
 npm run build
 ```
 
+## Deploy a public demo
+
+1. Sign in to [Render](https://render.com/) with GitHub and authorize the
+   `sbkrittika/automata-studio` repository.
+2. In the Render dashboard, choose **New → Blueprint** and select this
+   repository's `main` branch.
+3. Review the two free services and choose **Apply**. Render builds the C++
+   API and React site, then publishes the site URL when deployment finishes.
+
+The public API may sleep when idle on Render's free plan, so the first
+conversion after inactivity can take a little longer. The `render.yaml`
+Blueprint keeps the frontend pointed at the API automatically.
+
 ## REST API
 
 `GET /api/health` returns `{"status":"ok"}`.
