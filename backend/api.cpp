@@ -384,27 +384,32 @@ void configureApi(ApiApp& app) {
         });
 
     CROW_ROUTE(app, "/api/convert")
-        .methods(crow::HTTPMethod::Post)([](const crow::request& request) {
-            if (request.body.size() > kMaxRequestBytes) {
-                return jsonResponse(413, errorJson(
-                    "Request body must not exceed 1 MiB."));
-            }
+        .methods(crow::HTTPMethod::Post, crow::HTTPMethod::Options)(
+            [](const crow::request& request) {
+                if (request.method == crow::HTTPMethod::Options) {
+                    return crow::response(204);
+                }
 
-            Json input;
-            try {
-                input = Json::parse(request.body);
-            } catch (const Json::parse_error& error) {
-                return jsonResponse(400, errorJson(
-                    std::string("Invalid JSON: ") + error.what()));
-            }
+                if (request.body.size() > kMaxRequestBytes) {
+                    return jsonResponse(413, errorJson(
+                        "Request body must not exceed 1 MiB."));
+                }
 
-            try {
-                return jsonResponse(200, convert(parseNfa(input)));
-            } catch (const std::invalid_argument& error) {
-                return jsonResponse(400, errorJson(error.what()));
-            } catch (const std::out_of_range& error) {
-                return jsonResponse(400, errorJson(error.what()));
-            }
+                Json input;
+                try {
+                    input = Json::parse(request.body);
+                } catch (const Json::parse_error& error) {
+                    return jsonResponse(400, errorJson(
+                        std::string("Invalid JSON: ") + error.what()));
+                }
+
+                try {
+                    return jsonResponse(200, convert(parseNfa(input)));
+                } catch (const std::invalid_argument& error) {
+                    return jsonResponse(400, errorJson(error.what()));
+                } catch (const std::out_of_range& error) {
+                    return jsonResponse(400, errorJson(error.what()));
+                }
         });
 }
 
