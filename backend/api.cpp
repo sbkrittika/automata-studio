@@ -387,7 +387,7 @@ void configureApi(ApiApp& app) {
         .methods(crow::HTTPMethod::Post, crow::HTTPMethod::Options)(
             [](const crow::request& request) {
                 if (request.method == crow::HTTPMethod::Options) {
-                    return crow::response(204);
+                    return jsonResponse(200, Json{{"status", "ok"}});
                 }
 
                 if (request.body.size() > kMaxRequestBytes) {
