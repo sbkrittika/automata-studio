@@ -8,7 +8,6 @@ const API_BASE_URL = configuredApiUrl === 'automata-studio-api'
 export async function convertAutomaton(input) {
   const response = await fetch(`${API_BASE_URL}/api/convert`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
   });
 

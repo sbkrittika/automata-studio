@@ -33,15 +33,6 @@ jobs:
             }
             if (-not $ready) { throw "API did not become ready. See api.stderr.log." }
 
-            $preflight = Invoke-WebRequest -Uri "http://127.0.0.1:18080/api/convert" -Method Options -Headers @{
-              Origin = "https://automata-studio-us8z.onrender.com"
-              "Access-Control-Request-Method" = "POST"
-              "Access-Control-Request-Headers" = "content-type"
-            }
-            if ($preflight.Headers["Access-Control-Allow-Origin"] -ne "*") { throw "CORS preflight omitted Access-Control-Allow-Origin." }
-            if ($preflight.Headers["Access-Control-Allow-Methods"] -notmatch "POST") { throw "CORS preflight does not allow POST." }
-            if ($preflight.Headers["Access-Control-Allow-Headers"] -notmatch "Content-Type") { throw "CORS preflight does not allow Content-Type." }
-
             $input = @{
               states = @("q0", "q1", "q2")
               alphabet = @("0", "1")
@@ -56,6 +47,11 @@ jobs:
             if (-not $result.dfa.initialState -or $result.dfa.states.Count -lt 1) { throw "API returned an incomplete DFA." }
             if ($result.explanation[0].type -ne "initial-closure") { throw "API omitted the initial closure trace." }
             if ($result.explanation[-1].type -ne "final-states") { throw "API omitted the final-state trace." }
+
+            $browserResponse = Invoke-WebRequest -Uri "http://127.0.0.1:18080/api/convert" -Method Post -ContentType "text/plain;charset=UTF-8" -Headers @{
+              Origin = "https://automata-studio-us8z.onrender.com"
+            } -Body $input
+            if ($browserResponse.Headers["Access-Control-Allow-Origin"] -ne "*") { throw "Browser-style request omitted Access-Control-Allow-Origin." }
 
             try {
               Invoke-RestMethod -Uri "http://127.0.0.1:18080/api/convert" -Method Post -ContentType "application/json" -Body '{"states":[]}' | Out-Null
