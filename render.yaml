@@ -15,7 +15,4 @@ services:
     staticPublishPath: dist
     envVars:
       - key: VITE_API_URL
-        fromService:
-          type: web
-          name: automata-studio-api
-          property: host
+        value: https://automata-studio-api.onrender.com
