@@ -3,7 +3,7 @@
 Automata Studio is an interactive workbench for building NFAs and
 epsilon-NFAs, converting them to equivalent DFAs with the C++17 subset
 construction algorithm, and exploring the transition tables, diagrams, and
-conversion trace.
+conversion trace.        https://automata-studio-us8z.onrender.com
 
 ## Features
 
