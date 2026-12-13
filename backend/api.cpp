@@ -1,9 +1,6 @@
 #include "api.h"
-
 #include "automata.h"
-
 #include <nlohmann/json.hpp>
-
 #include <algorithm>
 #include <map>
 #include <set>
@@ -368,7 +365,7 @@ Json convert(const NFA& nfa) {
     };
 }
 
-}  // namespace
+} 
 
 void configureApi(ApiApp& app) {
     app.get_middleware<crow::CORSHandler>()
@@ -413,4 +410,4 @@ void configureApi(ApiApp& app) {
         });
 }
 
-}  // namespace automata
+}  
