@@ -1,5 +1,4 @@
 #include "automata.h"
-
 #include <algorithm>
 #include <queue>
 #include <stdexcept>
@@ -71,7 +70,7 @@ bool containsFinalState(const StateSet& states, const StateSet& finalStates) {
     return false;
 }
 
-}  // namespace
+}  
 
 void NFA::addTransition(const State& from,
                         const std::optional<Symbol>& symbol,
@@ -243,4 +242,4 @@ DFA subsetConstruction(const NFA& nfa,
     return dfa;
 }
 
-}  // namespace automata
+} 
