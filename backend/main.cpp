@@ -1,5 +1,4 @@
 #include "api.h"
-
 #include <cerrno>
 #include <cstdlib>
 #include <exception>
@@ -25,7 +24,7 @@ unsigned short readPort() {
     return static_cast<unsigned short>(port);
 }
 
-}  // namespace
+}  
 
 int main() {
     try {
