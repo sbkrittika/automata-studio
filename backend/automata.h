@@ -1,6 +1,5 @@
 #ifndef AUTOMATA_STUDIO_AUTOMATA_H
 #define AUTOMATA_STUDIO_AUTOMATA_H
-
 #include <map>
 #include <optional>
 #include <set>
@@ -66,6 +65,6 @@ StateSet move(const NFA& nfa, const StateSet& states, const Symbol& symbol);
 DFA subsetConstruction(const NFA& nfa,
                        std::vector<ConversionStep>* steps = nullptr);
 
-}  // namespace automata
+} 
 
 #endif
