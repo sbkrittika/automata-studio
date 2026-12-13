@@ -1,5 +1,4 @@
 #include "automata.h"
-
 #include <algorithm>
 #include <functional>
 #include <iostream>
@@ -255,7 +254,7 @@ void testValidation() {
     require(rejected, "Undeclared transition symbols must be rejected.");
 }
 
-}  // namespace
+}  
 
 int main() {
     const std::vector<std::pair<std::string, std::function<void()>>> tests = {
